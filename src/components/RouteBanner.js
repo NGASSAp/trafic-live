@@ -2,24 +2,21 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { TYPE_META } from '../theme';
 
-// Résumé du trajet : quels problèmes, où, combien de retard, et la déviation proposée.
 export default function RouteBanner({ routeName, issues }) {
-  const totalDelay = issues.reduce((s, i) => s + (i.delayMin || 0), 0);
-
   return (
     <View style={styles.wrap}>
       <Text style={styles.title}>🧭 {routeName}</Text>
       {issues.length === 0 ? (
-        <Text style={styles.ok}>Trajet fluide, aucun incident détecté.</Text>
+        <Text style={styles.ok}>Aucun incident signalé sur ce trajet.</Text>
       ) : (
         <>
           <Text style={styles.warn}>
-            {issues.length} incident{issues.length > 1 ? 's' : ''} sur votre trajet · +{totalDelay} min
+            {issues.length} incident{issues.length > 1 ? 's' : ''} sur le trajet
           </Text>
           {issues.map((i) => (
             <View key={i.id} style={{ marginTop: 6 }}>
               <Text style={styles.line}>
-                {TYPE_META[i.type].icon} {i.location}
+                {TYPE_META[i.type].icon} {i.location} · Résolution estimée {i.resolutionMin} min
               </Text>
               {i.detourLabel ? <Text style={styles.detour}>↪ Déviation : {i.detourLabel}</Text> : null}
             </View>

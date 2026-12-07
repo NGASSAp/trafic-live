@@ -17,15 +17,17 @@ import {
 import LiveStatus from './src/components/LiveStatus';
 import IncidentList from './src/components/IncidentList';
 import RouteBanner from './src/components/RouteBanner';
+import ReportForm from './src/components/ReportForm';
 
 export default function App() {
   const mapRef = useRef(null);
-  const { incidents, lastUpdated, loading, error, secondsLeft, refresh } = useTraffic();
+  const { incidents, lastUpdated, loading, error, secondsLeft, refresh, submitReport } = useTraffic();
   const [selectedId, setSelectedId] = useState(null);
   const [routeOn, setRouteOn] = useState(false);
   const [hasLocation, setHasLocation] = useState(false);
 
-  // Position de l'utilisateur (facultative : on reste sur Paris sinon)
+  const [pickingLocation, setPickingLocation] = useState(false);
+  const [reportCoordinate, setReportCoordinate] = useState(null);
   useEffect(() => {
     (async () => {
       const { status } = await Location.requestForegroundPermissionsAsync();
@@ -67,7 +69,14 @@ export default function App() {
         initialRegion={CONFIG.DEFAULT_REGION}
         showsUserLocation={hasLocation}
         showsTraffic={false}
-        onPress={() => setSelectedId(null)}
+        onPress={({ nativeEvent }) => {
+          if (pickingLocation) {
+            setReportCoordinate(nativeEvent.coordinate);
+            setPickingLocation(false);
+          } else {
+            setSelectedId(null);
+          }
+        }}
       >
         {/* Trajet */}
         {routeOn && (
@@ -109,8 +118,8 @@ export default function App() {
             key={inc.id}
             coordinate={inc.coordinate}
             title={TYPE_META[inc.type].label}
-            description={inc.location}
-            onPress={() => focusIncident(inc)}
+            description={inc.location + ' · Résolution estimée : ' + inc.resolutionMin + ' min'}
+            onPress={() => { if (!pickingLocation) focusIncident(inc); }}
           >
             <View style={styles.pin}>
               <Text style={{ fontSize: 18 }}>{TYPE_META[inc.type].icon}</Text>
@@ -128,18 +137,40 @@ export default function App() {
           error={error}
           onRefresh={refresh}
         />
-        {routeOn && <RouteBanner routeName={DEMO_ROUTE.name} issues={routeIssues} />}
-        <Pressable style={styles.routeBtn} onPress={toggleRoute}>
+        {pickingLocation && <Text style={styles.mapHint}>Touchez la route concernée sur la carte.</Text>}
+        <Pressable accessibilityRole="button" style={styles.routeBtn} onPress={() => {
+          if (!pickingLocation) setRouteOn(false);
+          setPickingLocation(!pickingLocation);
+        }}>
+          <Text style={styles.routeBtnText}>
+            {pickingLocation ? 'Annuler le choix du lieu' : 'Signaler un incident'}
+          </Text>
+        </Pressable>
+        {!pickingLocation && routeOn && <RouteBanner routeName={DEMO_ROUTE.name} issues={routeIssues} />}
+        {!pickingLocation && <Pressable style={styles.routeBtn} onPress={toggleRoute}>
           <Text style={styles.routeBtnText}>
             {routeOn ? 'Masquer le trajet' : `Tester un trajet : ${DEMO_ROUTE.name}`}
           </Text>
-        </Pressable>
+        </Pressable>}
       </View>
 
       {/* Bas : liste des incidents */}
-      <View style={styles.bottom}>
-        <IncidentList incidents={incidents} selectedId={selected?.id} onSelect={focusIncident} />
-      </View>
+      {!pickingLocation && (
+        <View style={styles.bottom}>
+          <IncidentList incidents={incidents} selectedId={selected?.id} onSelect={focusIncident} />
+        </View>
+      )}
+      {reportCoordinate && (
+        <ReportForm
+          coordinate={reportCoordinate}
+          onClose={() => setReportCoordinate(null)}
+          onPublish={async (report) => {
+            const incident = await submitReport(report);
+            setReportCoordinate(null);
+            focusIncident(incident);
+          }}
+        />
+      )}
     </View>
   );
 }
@@ -160,6 +191,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#ddd',
   },
+  mapHint: { backgroundColor: 'white', padding: 12, borderRadius: 12, marginTop: 8 },
   routeBtn: {
     alignSelf: 'flex-start',
     marginTop: 8,

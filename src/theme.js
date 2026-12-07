@@ -15,6 +15,7 @@ export const TYPE_META = {
   closure: { icon: '⛔', label: 'Route bloquée' },
   accident: { icon: '💥', label: 'Accident' },
   roadworks: { icon: '🚧', label: 'Travaux' },
+  other: { icon: '⚠️', label: 'Autre incident' },
 };
 
 export function severityLabel(severity) {

@@ -1,61 +1,20 @@
-# Trafic Live — prototype
+# Trafic Live au Cameroun
 
-Application mobile (Android + iOS, React Native / Expo) : une carte qui affiche
-**où exactement** ça bloque, mise à jour **toutes les 2 minutes**.
+Sur Android et iOS, appuyez sur **Signaler un incident**, touchez la route sur la carte, puis indiquez le type d’incident, le nom de la route ou un repère et la durée estimée en minutes.
 
-- Tronçons colorés selon la gravité (jaune → orange → rouge)
-- Routes bloquées en rouge foncé pointillé ⛔
-- Déviations proposées en vert pointillé
-- Accidents 💥, travaux 🚧, embouteillages 🚗
-- Bouton « Tester un trajet » : liste les incidents sur le parcours + déviation
-- Compte à rebours avant la prochaine mise à jour, rafraîchissement au retour dans l'app
+Les appareils connectés au même serveur partagent les signalements. La carte et la liste se rafraîchissent toutes les deux minutes, au retour dans l’application et à la demande. Les signalements disparaissent lorsque leur durée estimée est écoulée.
 
-## Lancer le prototype
+## Démarrage
 
-```bash
-npx create-expo-app@latest trafic-live-tmp
-# Copie App.js et le dossier src/ de ce projet dans trafic-live-tmp (remplace App.js)
-cd trafic-live-tmp
-npx expo install react-native-maps expo-location
-npx expo start
+1. Installez les dépendances avec `npm ci`.
+2. Lancez l’API dans un terminal avec `npm run server` (Node.js 24).
+3. Dans un second terminal PowerShell, renseignez l’adresse IP locale de l’ordinateur qui lance l’API, puis démarrez Expo.
+
+```powershell
+$env:EXPO_PUBLIC_TRAFFIC_API_URL = 'http://192.168.1.10:3001'
+npm start
 ```
 
-Scanne le QR code avec l'app **Expo Go** sur ton téléphone.
-(Le prototype utilise des données **simulées** : elles changent toutes les 2 minutes.)
+Remplacez l’adresse IP d’exemple par celle de votre ordinateur. Pour tester avec Expo Go, connectez le téléphone au même réseau et scannez le QR code. Le téléphone doit pouvoir joindre le port 3001.
 
-## Structure
-
-```
-App.js                      écran principal (carte, marqueurs, tronçons, déviations)
-src/config.js               fréquence de MAJ, choix du fournisseur de données, clé API
-src/theme.js                couleurs / icônes
-src/hooks/useTraffic.js     polling toutes les 2 min + compte à rebours
-src/services/
-  trafficService.js         aiguille vers mock ou API réelle
-  mockProvider.js           incidents simulés (prototype)
-  tomtomProvider.js         vraie API TomTom (non testée, à vérifier)
-  routing.js                « quels incidents sont sur mon trajet ? »
-  demoRoute.js              trajet de démo
-src/components/             LiveStatus, IncidentList, RouteBanner
-```
-
-## Passer à une vraie API (étape 2)
-
-1. Crée un compte sur developer.tomtom.com et récupère une clé.
-2. Dans `src/config.js` : `PROVIDER: 'tomtom'` et `TOMTOM_KEY: '...'`.
-3. Vérifie le format de la réponse dans la doc *Traffic Incident Details* et ajuste
-   `tomtomProvider.js` si besoin (je n'ai pas pu l'exécuter).
-4. **Déviations** : l'API d'incidents n'en fournit pas. Il faudra appeler une API de
-   routage (ex. TomTom Calculate Route avec `avoid` / trafic en temps réel) et remplir
-   `incident.detour` + `incident.detourLabel`.
-5. **Trajet réel** : remplacer `DEMO_ROUTE` par un itinéraire calculé (départ/arrivée
-   saisis par l'utilisateur).
-6. **Clé API** : ne la laisse pas dans l'app en production ; passe par un petit serveur.
-
-## Limites à connaître
-
-- 2 minutes en continu = beaucoup d'appels : surveille les quotas gratuits de l'API.
-- Les mises à jour en arrière-plan (app fermée / notifications) demandent un build natif
-  et un back-end ; non inclus ici.
-- Pour publier (stores) : build EAS, plugin `expo-location` dans `app.json`, et clé
-  Google Maps pour Android.
+Le serveur conserve les signalements dans `data/incidents.json`. En hébergement, configurez l’adresse HTTPS du serveur dans `EXPO_PUBLIC_TRAFFIC_API_URL` et placez le fichier sur un volume persistant via `TRAFFIC_DATA_FILE`. Lancez un seul processus serveur par fichier de données. `PORT` permet de changer le port d’écoute.

@@ -18,9 +18,9 @@ export default function LiveStatus({ lastUpdated, secondsLeft, loading, error, o
       <View style={styles.left}>
         <View style={[styles.dot, { backgroundColor: error ? '#D32F2F' : '#2E7D32' }]} />
         <View>
-          <Text style={styles.title}>{error ? 'Connexion perdue' : 'En direct'}</Text>
+          <Text style={styles.title}>{error ? 'Signalements indisponibles' : 'Signalements en direct'}</Text>
           <Text style={styles.sub}>
-            {lastUpdated ? `MAJ ${fmtTime(lastUpdated)}` : 'Chargement…'}
+            {error || (lastUpdated ? `MAJ ${fmtTime(lastUpdated)}` : 'Chargement…')}
             {secondsLeft !== null ? ` · prochaine dans ${fmtCountdown(secondsLeft)}` : ''}
           </Text>
         </View>

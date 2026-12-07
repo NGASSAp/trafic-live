@@ -1,6 +1,6 @@
 import React from 'react';
 import { FlatList, Pressable, Text, View, StyleSheet } from 'react-native';
-import { SEVERITY_COLORS, CLOSURE_COLOR, TYPE_META, severityLabel } from '../theme';
+import { SEVERITY_COLORS, CLOSURE_COLOR, TYPE_META } from '../theme';
 
 export default function IncidentList({ incidents, selectedId, onSelect }) {
   if (!incidents.length) {
@@ -35,9 +35,7 @@ export default function IncidentList({ incidents, selectedId, onSelect }) {
                 {item.location}
               </Text>
               <Text style={styles.meta}>
-                {item.type === 'jam' ? `${severityLabel(item.severity)} · ` : ''}
-                {item.delayMin > 0 ? `+${item.delayMin} min` : ''}
-                {item.detour ? ' · déviation dispo' : ''}
+                Résolution estimée · {item.resolutionMin} min
               </Text>
             </View>
           </Pressable>
