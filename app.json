@@ -1,0 +1,16 @@
+{
+  "expo": {
+    "name": "Trafic Live",
+    "slug": "trafic-live",
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Autorisez Trafic Live à utiliser la caméra pour photographier un incident ou une route dégagée.",
+          "photosPermission": false,
+          "microphonePermission": false
+        }
+      ]
+    ]
+  }
+}

@@ -21,13 +21,14 @@ import ReportForm from './src/components/ReportForm';
 
 export default function App() {
   const mapRef = useRef(null);
-  const { incidents, lastUpdated, loading, error, secondsLeft, refresh, submitReport } = useTraffic();
+  const { incidents, lastUpdated, loading, error, secondsLeft, refresh, submitReport, removeReport } = useTraffic();
   const [selectedId, setSelectedId] = useState(null);
   const [routeOn, setRouteOn] = useState(false);
   const [hasLocation, setHasLocation] = useState(false);
 
   const [pickingLocation, setPickingLocation] = useState(false);
   const [reportCoordinate, setReportCoordinate] = useState(null);
+  const [removingIncident, setRemovingIncident] = useState(null);
   useEffect(() => {
     (async () => {
       const { status } = await Location.requestForegroundPermissionsAsync();
@@ -157,8 +158,28 @@ export default function App() {
       {/* Bas : liste des incidents */}
       {!pickingLocation && (
         <View style={styles.bottom}>
+          {selected && (
+            <Pressable
+              accessibilityRole="button"
+              style={[styles.routeBtn, styles.removeBtn]}
+              onPress={() => setRemovingIncident(selected)}
+            >
+              <Text style={styles.routeBtnText}>Retirer le signalement</Text>
+            </Pressable>
+          )}
           <IncidentList incidents={incidents} selectedId={selected?.id} onSelect={focusIncident} />
         </View>
+      )}
+      {removingIncident && (
+        <ReportForm
+          incident={removingIncident}
+          onClose={() => setRemovingIncident(null)}
+          onPublish={async ({ photo }) => {
+            await removeReport(removingIncident.id, photo);
+            setRemovingIncident(null);
+            setSelectedId(null);
+          }}
+        />
       )}
       {reportCoordinate && (
         <ReportForm
@@ -200,5 +221,6 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
     borderRadius: 20,
   },
+  removeBtn: { backgroundColor: CLOSURE_COLOR, marginLeft: 12, marginBottom: 8 },
   routeBtnText: { color: 'white', fontWeight: '600' },
 });

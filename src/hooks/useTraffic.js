@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { CONFIG } from '../config';
-import { fetchIncidents, publishIncident } from '../services/trafficService';
+import { fetchIncidents, publishIncident, resolveIncident } from '../services/trafficService';
 
 // Récupère les incidents et les rafraîchit automatiquement toutes les 2 minutes.
 export function useTraffic() {
@@ -11,18 +11,18 @@ export function useTraffic() {
   const [error, setError] = useState(null);
   const [now, setNow] = useState(Date.now());
   const inFlight = useRef(false);
-  const publishedDuringRefresh = useRef([]);
+  const changesDuringRefresh = useRef(new Map());
 
   const refresh = useCallback(async () => {
     if (inFlight.current) return;
     inFlight.current = true;
-    publishedDuringRefresh.current = [];
+    changesDuringRefresh.current.clear();
     setLoading(true);
     try {
       const data = await fetchIncidents();
-      const receivedIds = new Set(data.map((item) => item.id));
-      const recent = publishedDuringRefresh.current.filter((item) => !receivedIds.has(item.id));
-      setIncidents([...recent, ...data]);
+      const changes = changesDuringRefresh.current;
+      const recent = [...changes.values()].filter(Boolean);
+      setIncidents([...recent, ...data.filter((item) => !changes.has(item.id))]);
       setLastUpdated(Date.now());
       setError(null);
     } catch (e) {
@@ -51,10 +51,16 @@ export function useTraffic() {
 
   async function submitReport(report) {
     const incident = await publishIncident(report);
-    if (inFlight.current) publishedDuringRefresh.current.push(incident);
+    if (inFlight.current) changesDuringRefresh.current.set(incident.id, incident);
     setIncidents((current) => [incident, ...current.filter((item) => item.id !== incident.id)]);
     setError(null);
     return incident;
+  }
+
+  async function removeReport(id, photo) {
+    await resolveIncident(id, photo);
+    if (inFlight.current) changesDuringRefresh.current.set(id, null);
+    setIncidents((current) => current.filter((item) => item.id !== id));
   }
 
   const incidents = reports.filter((item) => item.expiresAt > now);
@@ -62,5 +68,5 @@ export function useTraffic() {
     ? Math.max(0, Math.round((lastUpdated + CONFIG.REFRESH_MS - now) / 1000))
     : null;
 
-  return { incidents, lastUpdated, loading, error, secondsLeft, refresh, submitReport };
+  return { incidents, lastUpdated, loading, error, secondsLeft, refresh, submitReport, removeReport };
 }
